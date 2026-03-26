@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Dashboard KPI – Infopreneur 2025</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --surface: #13131a;
+      --surface2: #1c1c28;
+      --border: rgba(255,255,255,0.07);
+      --accent: #c9f53b;
+      --accent2: #5b7fff;
+      --accent3: #ff6b6b;
+      --text: #f0f0f0;
+      --muted: #6b6b80;
+      --up: #c9f53b;
+      --down: #ff6b6b;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Syne', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Grain overlay */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.4;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      min-height: 100vh;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* SIDEBAR */
+    aside {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 32px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 40px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo-dot {
+      width: 28px;
+      height: 28px;
+      background: var(--accent);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .logo-dot span {
+      font-size: 14px;
+      font-weight: 800;
+      color: #000;
+    }
+
+    .logo-text {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      line-height: 1.2;
+    }
+
+    .logo-text small {
+      display: block;
+      font-size: 10px;
+      font-weight: 400;
+      color: var(--muted);
+      letter-spacing: 0.1em;
+    }
+
+    nav {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    nav a {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 0.2s;
+      letter-spacing: 0.02em;
+    }
+
+    nav a:hover { color: var(--text); background: var(--surface2); }
+    nav a.active { color: var(--accent); background: rgba(201,245,59,0.08); }
+
+    nav a .icon { font-size: 16px; width: 20px; text-align: center; }
+
+    .nav-label {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding: 0 12px;
+      margin-top: 8px;
+      margin-bottom: 4px;
+    }
+
+    .period-selector {
+      margin-top: auto;
+      background: var(--surface2);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .period-selector p {
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .period-btns {
+      display: flex;
+      gap: 4px;
+    }
+
+    .period-btns button {
+      flex: 1;
+      padding: 6px 4px;
+      font-size: 11px;
+      font-family: 'Syne', sans-serif;
+      font-weight: 600;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      background: transparent;
+      color: var(--muted);
+      transition: all 0.2s;
+    }
+
+    .period-btns button.active {
+      background: var(--accent);
+      color: #000;
+    }
+
+    /* MAIN */
+    main {
+      padding: 40px 48px;
+      overflow-y: auto;
+    }
+
+    header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 48px;
+    }
+
+    .header-left h1 {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    .header-left h1 span { color: var(--accent); }
+
+    .header-left p {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 6px;
+      font-family: 'DM Mono', monospace;
+    }
+
+    .live-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(201,245,59,0.08);
+      border: 1px solid rgba(201,245,59,0.2);
+      border-radius: 20px;
+      padding: 8px 16px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      background: var(--accent);
+      border-radius: 50%;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.8); }
+    }
+
+    /* KPI CARDS */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      margin-bottom: 32px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.2s, border-color 0.2s;
+      animation: fadeUp 0.5s ease both;
+    }
+
+    .kpi-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255,255,255,0.15);
+    }
+
+    .kpi-card:nth-child(1) { animation-delay: 0.1s; }
+    .kpi-card:nth-child(2) { animation-delay: 0.2s; }
+    .kpi-card:nth-child(3) { animation-delay: 0.3s; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .kpi-card::after {
+      content: '';
+      position: absolute;
+      top: 0; right: 0;
+      width: 80px; height: 80px;
+      border-radius: 0 16px 0 100%;
+      opacity: 0.06;
+    }
+
+    .kpi-card.ca::after { background: var(--accent); }
+    .kpi-card.clients::after { background: var(--accent2); }
+    .kpi-card.conv::after { background: var(--accent3); }
+
+    .kpi-icon {
+      font-size: 20px;
+      margin-bottom: 16px;
+    }
+
+    .kpi-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .kpi-value {
+      font-size: 36px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      margin-bottom: 12px;
+    }
+
+    .kpi-card.ca .kpi-value { color: var(--accent); }
+    .kpi-card.clients .kpi-value { color: var(--accent2); }
+    .kpi-card.conv .kpi-value { color: var(--accent3); }
+
+    .kpi-trend {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-family: 'DM Mono', monospace;
+    }
+
+    .trend-badge {
+      padding: 3px 8px;
+      border-radius: 20px;
+      font-weight: 500;
+      font-size: 11px;
+    }
+
+    .trend-up { background: rgba(201,245,59,0.12); color: var(--up); }
+    .trend-down { background: rgba(255,107,107,0.12); color: var(--down); }
+
+    .kpi-vs { color: var(--muted); font-size: 11px; }
+
+    /* SPARKLINE */
+    .sparkline {
+      margin-top: 16px;
+      height: 40px;
+    }
+
+    /* CHARTS ROW */
+    .charts-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 20px;
+      margin-bottom: 32px;
+    }
+
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      animation: fadeUp 0.5s ease 0.4s both;
+    }
+
+    .chart-card:last-child { animation-delay: 0.5s; }
+
+    .chart-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+    }
+
+    .chart-title {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .chart-subtitle {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+      font-family: 'DM Mono', monospace;
+    }
+
+    .chart-badge {
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      background: var(--surface2);
+      color: var(--muted);
+      font-family: 'DM Mono', monospace;
+    }
+
+    .chart-wrap {
+      position: relative;
+      height: 220px;
+    }
+
+    /* TABLE */
+    .table-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      animation: fadeUp 0.5s ease 0.6s both;
+    }
+
+    .table-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    thead th {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding: 0 12px 12px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: background 0.15s;
+    }
+
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: var(--surface2); }
+
+    tbody td {
+      padding: 14px 12px;
+      font-size: 13px;
+      font-family: 'DM Mono', monospace;
+    }
+
+    .formation-name {
+      font-family: 'Syne', sans-serif;
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    .tag {
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+    }
+
+    .tag-live { background: rgba(201,245,59,0.1); color: var(--accent); }
+    .tag-evergreen { background: rgba(91,127,255,0.1); color: var(--accent2); }
+    .tag-pause { background: rgba(255,255,255,0.05); color: var(--muted); }
+
+    .progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .progress-bar {
+      flex: 1;
+      height: 4px;
+      background: var(--surface2);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 2px;
+      background: var(--accent);
+    }
+
+    .progress-fill.blue { background: var(--accent2); }
+    .progress-fill.red { background: var(--accent3); }
+
+    .pct { font-size: 11px; color: var(--muted); min-width: 32px; }
+
+    /* Responsive */
+    @media (max-width: 1100px) {
+      .kpi-grid { grid-template-columns: 1fr 1fr; }
+      .charts-row { grid-template-columns: 1fr; }
+      main { padding: 24px; }
+    }
+
+    @media (max-width: 768px) {
+      .layout { grid-template-columns: 1fr; }
+      aside { display: none; }
+      .kpi-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="layout">
+  <!-- SIDEBAR -->
+  <aside>
+    <div class="logo">
+      <div class="logo-dot"><span>K</span></div>
+      <div class="logo-text">
+        KPI Board
+        <small>Infopreneur 2025</small>
+      </div>
+    </div>
+
+    <nav>
+      <div class="nav-label">Menu</div>
+      <a href="#" class="active"><span class="icon">◈</span> Vue d'ensemble</a>
+      <a href="#"><span class="icon">◎</span> Formations</a>
+      <a href="#"><span class="icon">◇</span> Audience</a>
+      <a href="#"><span class="icon">△</span> Revenus</a>
+
+      <div class="nav-label" style="margin-top:16px">Outils</div>
+      <a href="#"><span class="icon">⊞</span> Rapports</a>
+      <a href="#"><span class="icon">⚙</span> Paramètres</a>
+    </nav>
+
+    <div class="period-selector">
+      <p>Période</p>
+      <div class="period-btns">
+        <button>7J</button>
+        <button>1M</button>
+        <button class="active">3M</button>
+        <button>1A</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main>
+    <header>
+      <div class="header-left">
+        <h1>Dashboard <span>KPI</span></h1>
+        <p>// Janvier → Mars 2025 · mis à jour aujourd'hui</p>
+      </div>
+      <div class="live-badge">
+        <div class="live-dot"></div>
+        LIVE
+      </div>
+    </header>
+
+    <!-- KPI CARDS -->
+    <div class="kpi-grid">
+      <div class="kpi-card ca">
+        <div class="kpi-icon">◈</div>
+        <div class="kpi-label">Chiffre d'affaires</div>
+        <div class="kpi-value">24 850 €</div>
+        <div class="kpi-trend">
+          <span class="trend-badge trend-up">↑ +18.4%</span>
+          <span class="kpi-vs">vs trimestre précédent</span>
+        </div>
+        <canvas class="sparkline" id="sparkCA"></canvas>
+      </div>
+
+      <div class="kpi-card clients">
+        <div class="kpi-icon">◎</div>
+        <div class="kpi-label">Nouveaux clients</div>
+        <div class="kpi-value">347</div>
+        <div class="kpi-trend">
+          <span class="trend-badge trend-up">↑ +24.1%</span>
+          <span class="kpi-vs">vs trimestre précédent</span>
+        </div>
+        <canvas class="sparkline" id="sparkClients"></canvas>
+      </div>
+
+      <div class="kpi-card conv">
+        <div class="kpi-icon">◇</div>
+        <div class="kpi-label">Taux de conversion</div>
+        <div class="kpi-value">3.8%</div>
+        <div class="kpi-trend">
+          <span class="trend-badge trend-down">↓ -0.3pt</span>
+          <span class="kpi-vs">vs trimestre précédent</span>
+        </div>
+        <canvas class="sparkline" id="sparkConv"></canvas>
+      </div>
+    </div>
+
+    <!-- CHARTS -->
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="chart-header">
+          <div>
+            <div class="chart-title">Évolution du CA mensuel</div>
+            <div class="chart-subtitle">// Janvier 2024 → Mars 2025</div>
+          </div>
+          <span class="chart-badge">€ euros</span>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="chartCA"></canvas>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-header">
+          <div>
+            <div class="chart-title">Répartition CA</div>
+            <div class="chart-subtitle">// Par formation</div>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="chartPie"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- TABLE -->
+    <div class="table-card">
+      <div class="table-header">
+        <div>
+          <div class="chart-title">Performances par formation</div>
+          <div class="chart-subtitle">// Q1 2025</div>
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Formation</th>
+            <th>Statut</th>
+            <th>Clients</th>
+            <th>CA généré</th>
+            <th>Taux conv.</th>
+            <th>Part du CA</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="formation-name">Automatisation Pro</span></td>
+            <td><span class="tag tag-live">LIVE</span></td>
+            <td>142</td>
+            <td>11 360 €</td>
+            <td>4.9%</td>
+            <td>
+              <div class="progress-wrap">
+                <div class="progress-bar"><div class="progress-fill" style="width:46%"></div></div>
+                <span class="pct">46%</span>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td><span class="formation-name">Notion Avancé</span></td>
+            <td><span class="tag tag-evergreen">EVERGREEN</span></td>
+            <td>98</td>
+            <td>7 350 €</td>
+            <td>3.6%</td>
+            <td>
+              <div class="progress-wrap">
+                <div class="progress-bar"><div class="progress-fill blue" style="width:30%"></div></div>
+                <span class="pct">30%</span>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td><span class="formation-name">Systeme.io Starter</span></td>
+            <td><span class="tag tag-live">LIVE</span></td>
+            <td>75</td>
+            <td>3 750 €</td>
+            <td>3.1%</td>
+            <td>
+              <div class="progress-wrap">
+                <div class="progress-bar"><div class="progress-fill" style="width:15%"></div></div>
+                <span class="pct">15%</span>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td><span class="formation-name">Freelance Launch</span></td>
+            <td><span class="tag tag-pause">PAUSE</span></td>
+            <td>32</td>
+            <td>2 390 €</td>
+            <td>2.2%</td>
+            <td>
+              <div class="progress-wrap">
+                <div class="progress-bar"><div class="progress-fill red" style="width:9%"></div></div>
+                <span class="pct">9%</span>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+</div>
+
+<script>
+  const mono = "'DM Mono', monospace";
+  Chart.defaults.color = '#6b6b80';
+  Chart.defaults.font.family = mono;
+
+  // Sparklines
+  function sparkline(id, data, color) {
+    new Chart(document.getElementById(id), {
+      type: 'line',
+      data: {
+        labels: data.map((_, i) => i),
+        datasets: [{ data, borderColor: color, borderWidth: 2, pointRadius: 0, fill: true,
+          backgroundColor: color.replace(')', ', 0.08)').replace('rgb', 'rgba') }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { enabled: false } },
+        scales: { x: { display: false }, y: { display: false } },
+        animation: { duration: 800 }
+      }
+    });
+  }
+
+  sparkline('sparkCA',      [5200,6800,7100,6500,8200,9400,10200,9800,11500,12400,13200,14800,15600,16900,18200,19800,21400,22100,23500,24850], '#c9f53b');
+  sparkline('sparkClients', [28,35,40,38,45,52,58,54,62,68,75,80,88,95,102,112,125,134,148,162], '#5b7fff');
+  sparkline('sparkConv',    [3.2,3.5,3.8,4.1,3.9,4.2,4.0,4.1,4.3,3.9,4.0,3.8,3.7,3.9,4.1,3.8,3.6,3.9,3.7,3.8], '#ff6b6b');
+
+  // CA LINE CHART
+  new Chart(document.getElementById('chartCA'), {
+    type: 'line',
+    data: {
+      labels: ['Jan 24','Fév','Mar','Avr','Mai','Jun','Jul','Aoû','Sep','Oct','Nov','Déc','Jan 25','Fév','Mar'],
+      datasets: [{
+        label: 'CA mensuel',
+        data: [5200,6800,7100,6500,8200,9400,10200,9800,11500,12400,13200,14800,6200,9400,9250],
+        borderColor: '#c9f53b',
+        backgroundColor: 'rgba(201,245,59,0.05)',
+        borderWidth: 2,
+        pointRadius: 4,
+        pointBackgroundColor: '#c9f53b',
+        pointBorderColor: '#0a0a0f',
+        pointBorderWidth: 2,
+        fill: true,
+        tension: 0.4
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#13131a',
+          borderColor: 'rgba(255,255,255,0.07)',
+          borderWidth: 1,
+          titleColor: '#c9f53b',
+          bodyColor: '#f0f0f0',
+          callbacks: { label: ctx => ' ' + ctx.parsed.y.toLocaleString('fr-FR') + ' €' }
+        }
+      },
+      scales: {
+        x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { font: { size: 11 } } },
+        y: {
+          grid: { color: 'rgba(255,255,255,0.04)' },
+          ticks: { font: { size: 11 }, callback: v => v.toLocaleString('fr-FR') + ' €' }
+        }
+      }
+    }
+  });
+
+  // PIE CHART
+  new Chart(document.getElementById('chartPie'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Automatisation Pro', 'Notion Avancé', 'Systeme.io Starter', 'Freelance Launch'],
+      datasets: [{
+        data: [46, 30, 15, 9],
+        backgroundColor: ['#c9f53b','#5b7fff','rgba(201,245,59,0.4)','rgba(91,127,255,0.3)'],
+        borderColor: '#0a0a0f',
+        borderWidth: 3,
+        hoverOffset: 6
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      cutout: '68%',
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: { padding: 12, font: { size: 11 }, boxWidth: 10, borderRadius: 3 }
+        },
+        tooltip: {
+          backgroundColor: '#13131a',
+          borderColor: 'rgba(255,255,255,0.07)',
+          borderWidth: 1,
+          callbacks: { label: ctx => ' ' + ctx.label + ' · ' + ctx.parsed + '%' }
+        }
+      }
+    }
+  });
+
+  // Period buttons
+  document.querySelectorAll('.period-btns button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.period-btns button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    });
+  });
+</script>
+</body>
+</html>
